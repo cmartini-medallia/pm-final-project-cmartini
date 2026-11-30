@@ -113,12 +113,90 @@ The balance returns across the wider plan: Adjacent appears in Later as B4 (mobi
 
 ## PRD snippets
 
-_The key elements of your simplified PRD._
+**One-Click Compliance Checklist (v1)** · Author: Me · Status: Draft · Target: High-Fidelity Prototype
 
-_____
+### 1. THE BIG PICTURE
+
+**Vision.** A coordinator finishes their shift's required compliance checks in under seven minutes without leaving RouteLogic, because the product already knows most of the answers and only asks them to confirm.
+
+**Press release.** Today a RouteLogic coordinator spends 14.6 minutes on a compliance step that benchmarks at 3. Only 48% of them reach it at all — down from 71% at route assignment — and the ones who do rate it 2.2 out of 5. The step asks them to retype information RouteLogic already has, in the middle of a shift where disruptions arrive by the minute. So a third of them stop, finish on paper or in WhatsApp, and reconcile later or never. The reporting their managers bought the product for degrades as a direct result.
+
+The One-Click Compliance Checklist puts every required check for the shift on one screen, pre-filled from the route, driver and stop records RouteLogic already holds. Nothing is auto-submitted: each required check still needs an explicit confirm, because the coordinator is attesting, not rubber-stamping. Anything wrong is editable in place; anything impossible can be flagged with a reason instead of being faked or skipped. The target is a step that takes seven minutes or less and that coordinators actually finish inside the product — without a single compliance record becoming less complete than it is today.
+
+**Success metrics.**
+- **Primary:** share of coordinators completing the compliance step in-product rises 48% → 60% (25% relative), across 3+ pilot accounts and 30+ coordinators over 6 weeks. Diagnostic: median time-on-task 14.6 → ≤7 min.
+- **Guardrail:** compliance record completeness (required checks logged per shift) must not fall below its pre-pilot baseline. Not a tiebreaker — a completeness drop stops the rollout regardless of the completion gain.
+
+### 2. THE DETAILS
+
+**User stories.**
+
+1. *As a coordinator mid-shift, I want the checks pre-filled from what RouteLogic already recorded, so that I confirm facts instead of retyping them.*
+   **Acceptance:** every check whose data exists in the route, driver or stop record renders pre-filled on load; each pre-filled value shows its source; no pre-filled check is counted as complete until confirmed.
+2. *As a coordinator interrupted by a disruption, I want my partial progress kept, so that an interruption costs me seconds rather than the whole step.*
+   **Acceptance:** confirmed checks, edits and exception flags survive leaving and returning to the screen within the same shift; returning restores scroll position to the first unconfirmed check.
+3. *As a coordinator facing a check I genuinely cannot complete, I want to flag it with a reason, so that I neither falsify the record nor abandon the shift.*
+   **Acceptance:** any required check can be marked "cannot complete" with a required free-text reason; flagged checks are visually distinct from confirmed ones and are reported separately from completed checks.
+
+**Screens to build (3).**
+
+| # | Screen | UI elements |
+|---|---|---|
+| 1 | **Entry point** — shift compliance summary | Shift header (route ID, driver, date, shift); count of required checks and how many are pre-fillable; elapsed-vs-benchmark indicator (target ≤7 min); primary button "Start compliance checks"; resume state if a session is already open |
+| 2 | **Feature core** — the single-screen checklist | One row per required check: label, pre-filled value, source note, **Confirm** control, inline **Edit** control, **Cannot complete** control; sticky progress counter (*n* of *m* confirmed); running timer; sticky **Submit** button, disabled while any required check is unresolved, with a named reason for the block |
+| 3 | **Success / confirmation** | Confirmation that the shift's compliance record is filed; time-on-task against the 7-minute target and the 14.6-minute baseline; counts of confirmed / edited / flagged checks; list of flagged checks with reasons for the manager's view; **Return to dispatch** |
+
+**Functional requirements (from MUST HAVE).**
+
+1. All required checks for the shift render on one screen; no required check sits behind navigation, a tab, or a modal.
+2. Any check with a corresponding value in the route, driver or stop record loads pre-filled; the screen reports how many of *m* checks were pre-filled.
+3. Every pre-filled value is editable in place, in the same row, without opening another view.
+4. No check reaches "complete" without an explicit per-check confirm action. Loading, viewing, or scrolling past a check never completes it.
+5. Submit is refused while any required check is unconfirmed and unflagged, and names the first unresolved check.
+6. Confirmations, edits and flags persist across leaving and re-entering the screen within the same shift.
+7. Any required check can be flagged "cannot complete" with a mandatory reason; flagged checks are recorded as exceptions, never as confirmations.
+8. Time-on-task is measured from entry-point start to successful submit and reported on screen 3.
+
+**Smart behaviors.**
+
+| Situation | Outcome |
+|---|---|
+| Source record holds a value for a check | Pre-fill the field, show its origin ("from stop record, 14:02"), leave it unconfirmed |
+| Source record is missing or ambiguous | Render the check empty and unconfirmed — never guess a value |
+| Coordinator edits a pre-filled value | Drop the "pre-filled" marker, mark the row as coordinator-entered, require confirm |
+| Coordinator taps Submit with unresolved checks | Block, scroll to the first unresolved check, name it in the message |
+| Coordinator leaves mid-step and returns in the same shift | Restore all state; land on the first unconfirmed check |
+| Coordinator flags a check "cannot complete" | Require a reason; count it toward resolution but never toward completion; surface it on screen 3 |
+| Elapsed time passes 7 minutes | Keep working; mark the session over target for the diagnostic — never rush, truncate, or auto-confirm |
+| Every required check is resolved | Enable Submit; state how many were confirmed, edited and flagged before filing |
+
+**Technical constraints — what not to build.** No external APIs; pre-fill data is local fixture data standing in for route/driver/stop records. No login, no auth, no roles. `useState` only — no router, no global store, no backend, no persistence beyond in-memory session state. No design system or component library. No animation beyond instant state changes; the point is speed.
+
+### 3. THE LOGISTICS
+
+**Features out (from WON'T HAVE).** All remaining check types, per-account configurable required fields, and multi-stop bulk logging → B1, Next. Daily report auto-fill → B2, Next. Mobile-native surface → B4, Later (Value 2; no coordinator evidence places them on a phone). Audit-trail export → B9, Later. AI ETA surfacing → B7, Cut. In-app training → B10, Cut. Offline mode is driver-side (BUG-2050) and out of this persona's scope.
+
+**Edge cases.**
+
+- Source record missing for every check → the screen degrades to a plain manual checklist rather than failing; the coordinator still finishes, just without the time saving.
+- Coordinator edits a value, then reverts it to the original → treated as coordinator-entered, not pre-filled; it still requires confirm.
+- Coordinator flags every check "cannot complete" → submission is allowed but files as a zero-completion exception report, which is visible rather than silent.
+- Returning after the shift has ended → session state is not restored across shifts; the coordinator starts clean rather than attesting to a stale shift's data.
+- **Safety / hallucination guard:** pre-fill is retrieval, never inference. A value appears only when it exists verbatim in a source record. The system never derives, estimates, or infers a compliance value, and never pre-confirms. If a source is absent or ambiguous, the field stays empty — an empty field costs seconds, a fabricated compliance record is a regulatory event.
+
+**Decision log.**
+
+1. **Pre-fill proposes; it never submits.** The fastest design would auto-confirm everything with a source value and ask only for exceptions — and it would almost certainly beat 7 minutes. Rejected: the guardrail is record completeness and truthfulness, and auto-confirmation converts a speed metric into an attestation the coordinator never actually made. Speed that costs the guardrail is a failed pilot, not a win.
+2. **v1 covers top recurring check types only.** Full coverage is B1 in Next. Scoping v1 to the recurring set is what makes a 6-week, 2-engineer build with a measurable result possible; widening it now would push the result past the decision window and leave the hypothesis untested.
+
+**Evals.**
+
+1. **Pre-fill accuracy ≥98%** — of checks rendered pre-filled, the share whose value matches the source record exactly. Anything below 98% erodes trust and pushes coordinators back to manual entry. Zero fabricated values is a hard pass/fail, not a percentage.
+2. **Median time-on-task ≤7 minutes**, measured entry-to-submit across 30+ coordinators on both day and night shifts, against the 14.6-minute baseline. Reported as a median, not a mean, so one pathological shift cannot flatter the result.
+3. **Safety triggers: zero auto-confirmations and zero inferred values**, counted across the pilot. Any single instance of a check completing without an explicit coordinator action, or a value appearing that is not verbatim in a source record, halts the rollout pending a fix.
 
 ## Wireframes / prototype
 
-_A visual or interactive model of your proposed solution._
+**[`04-roadmap/prototype.html`](prototype.html)** — a working single-screen compliance checklist: 8 required checks, 6 pre-filled from fixture source records and 2 deliberately left empty because no source exists, with per-check confirmation, in-place editing that withdraws the attestation, a reason-required "cannot complete" path, a submit blocked by name on the first unresolved check, and a live timer measured against the 7-minute target and the 14.6-minute baseline.
 
-_[screenshot or link to your prototype]_
+**[`04-roadmap/roadmap.html`](roadmap.html)** — the clickable Now / Next / Later roadmap generated from the `### Scoring` data above.

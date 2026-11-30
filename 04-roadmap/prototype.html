@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-Click Compliance Checklist (v1) — RouteLogic Velocity</title>
+<style>
+  :root[data-theme="light"] {
+    --paper:#ffffff; --panel:#f4f6f8; --ink:#14161a; --muted:#495162;
+    --line:#c5ccd6; --ok:#17502f; --okbg:#dcefe3; --flag:#7a4a07; --flagbg:#fbeddb;
+    --stop:#8a1c1c; --accent:#123a6b; --accentink:#ffffff;
+  }
+  :root[data-theme="dark"] {
+    --paper:#121418; --panel:#1b1f26; --ink:#edeff3; --muted:#aab2bf;
+    --line:#39414e; --ok:#8fe0ae; --okbg:#17331f; --flag:#f0c070; --flagbg:#3a2c11;
+    --stop:#ff9b9b; --accent:#9cc6f5; --accentink:#101319;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:26px 18px 70px; background:var(--paper); color:var(--ink);
+    font:15px/1.5 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  .wrap { max-width:840px; margin:0 auto; }
+  header { display:flex; align-items:center; gap:14px; margin-bottom:18px; }
+  h1 { font-size:19px; margin:0; flex:1; letter-spacing:-.01em; }
+  h2 { font-size:17px; margin:0 0 4px; }
+  button { font:inherit; border-radius:8px; cursor:pointer; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); padding:8px 14px; }
+  button:hover:not(:disabled) { border-color:var(--ink); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .primary { background:var(--accent); color:var(--accentink); border-color:var(--accent); font-weight:600; }
+  .bar { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:13px 16px; margin-bottom:16px; }
+  .bar .shift { font-weight:600; }
+  .bar .sub { color:var(--muted); font-size:13.5px; margin-top:3px; }
+  .sticky { position:sticky; top:0; z-index:5; background:var(--paper);
+    padding:10px 0; border-bottom:1px solid var(--line); margin-bottom:12px;
+    display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .count { font-weight:600; }
+  .timer { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .timer.over { color:var(--stop); font-weight:600; }
+  .row { border:1px solid var(--line); border-left:4px solid var(--line);
+    border-radius:9px; padding:12px 14px; margin-bottom:9px; background:var(--panel); }
+  .row.confirmed { border-left-color:var(--ok); background:var(--okbg); }
+  .row.flagged { border-left-color:var(--flag); background:var(--flagbg); }
+  .row.target { border-left-color:var(--stop); }
+  .lbl { font-weight:600; margin-bottom:7px; }
+  .lbl .req { color:var(--muted); font-weight:400; font-size:12.5px; }
+  input[type=text], textarea { width:100%; padding:8px 10px; border:1px solid var(--line);
+    border-radius:7px; background:var(--paper); color:var(--ink); font:inherit; }
+  textarea { margin-top:7px; min-height:54px; resize:vertical; }
+  .src { color:var(--muted); font-size:12.5px; margin-top:5px; }
+  .src.none { color:var(--stop); }
+  .acts { display:flex; gap:8px; margin-top:9px; flex-wrap:wrap; }
+  .state { font-size:13px; font-weight:600; margin-top:8px; }
+  .state.ok { color:var(--ok); }
+  .state.fl { color:var(--flag); }
+  .blocked { color:var(--stop); font-weight:600; margin-top:10px; }
+  .done { border:1px solid var(--line); border-radius:10px; padding:20px; background:var(--panel); }
+  .stat { display:flex; gap:26px; flex-wrap:wrap; margin:16px 0; }
+  .stat div span { display:block; color:var(--muted); font-size:12.5px; }
+  .stat div b { font-size:21px; font-variant-numeric:tabular-nums; }
+  ul { padding-left:20px; } li { margin-bottom:5px; }
+  .note { color:var(--muted); font-size:13px; border-top:1px solid var(--line);
+    margin-top:28px; padding-top:12px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>One-Click Compliance Checklist <span style="color:var(--muted);font-weight:400">· v1 prototype</span></h1>
+    <button id="t" type="button">Dark mode</button>
+  </header>
+  <div id="app"></div>
+  <p class="note">
+    Prototype for <code>04-roadmap/roadmap-prd-prototype.md</code> → PRD snippets. Fixture data only:
+    no APIs, no login, in-memory state. Pre-fill is retrieval, never inference — checks with no source
+    record stay empty by design.
+  </p>
+</div>
+
+<script>
+const BENCHMARK = 14.6, TARGET = 7;
+
+const FIXTURE = [
+  { id:1, label:"Pre-trip vehicle inspection",        value:"Completed 06:12",        src:"driver log, 06:12" },
+  { id:2, label:"Hours-of-service remaining",         value:"7h 20m",                 src:"driver record, 05:58" },
+  { id:3, label:"Load securement verification",       value:"",                       src:"" },
+  { id:4, label:"Reefer temperature log",             value:"2.8°C at 09:41",         src:"stop record, 09:41" },
+  { id:5, label:"Hazmat manifest",                    value:"N/A — no hazmat on route", src:"route record, 05:40" },
+  { id:6, label:"Proof-of-delivery completeness",     value:"18 of 19 stops",         src:"stop records, 17:04" },
+  { id:7, label:"Vehicle damage / incident report",   value:"",                       src:"" },
+  { id:8, label:"End-of-shift odometer",              value:"142,886 km",             src:"vehicle record, 17:22" }
+];
+
+// Single in-memory state object — useState semantics, nothing persisted.
+let S = { screen:"entry", started:null, elapsed:0, blocked:"", target:null,
+          checks:FIXTURE.map(c => ({ ...c, status:"pending", reason:"", edited:false, asking:false })) };
+
+const app = document.getElementById("app");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const prefilled = S.checks.filter(c => c.value).length;
+const resolved = () => S.checks.filter(c => c.status !== "pending").length;
+const mins = s => (s/60).toFixed(1);
+const clock = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+
+function render() {
+  if (S.screen === "entry") {
+    app.innerHTML = `
+      <div class="bar">
+        <div class="shift">Route RL-4471 · Driver D. Okafor · Night shift · 30 Nov</div>
+        <div class="sub">${S.checks.length} required checks · ${prefilled} pre-filled from existing records
+          · ${S.checks.length - prefilled} with no source record</div>
+      </div>
+      <h2>Shift compliance</h2>
+      <p style="color:var(--muted)">Target ≤ ${TARGET} min. Current baseline ${BENCHMARK} min
+        (benchmark 3 min). Nothing is submitted for you — each required check needs your confirmation.</p>
+      <button class="primary" id="go" type="button">Start compliance checks</button>`;
+    document.getElementById("go").onclick = () => {
+      S.screen = "checklist"; S.started = Date.now(); render(); tick();
+    };
+    return;
+  }
+
+  if (S.screen === "done") {
+    const c = S.checks.filter(x => x.status === "confirmed").length;
+    const f = S.checks.filter(x => x.status === "flagged");
+    const e = S.checks.filter(x => x.edited).length;
+    const m = mins(S.elapsed);
+    app.innerHTML = `
+      <div class="done">
+        <h2>Compliance record filed</h2>
+        <p style="color:var(--muted)">Route RL-4471 · Night shift · 30 Nov — filed in-product.</p>
+        <div class="stat">
+          <div><span>Time on task</span><b>${m} min</b></div>
+          <div><span>Target</span><b>≤ ${TARGET} min</b></div>
+          <div><span>Old baseline</span><b>${BENCHMARK} min</b></div>
+          <div><span>Confirmed</span><b>${c}</b></div>
+          <div><span>Edited</span><b>${e}</b></div>
+          <div><span>Flagged</span><b>${f.length}</b></div>
+        </div>
+        <p class="state ${m <= TARGET ? "ok" : "fl"}">
+          ${m <= TARGET ? `Under the ${TARGET}-minute target.` : `Over the ${TARGET}-minute target — logged for the diagnostic, nothing was rushed or auto-confirmed.`}
+        </p>
+        ${f.length ? `<p><b>Exceptions reported to the manager view:</b></p><ul>${
+          f.map(x => `<li><b>${esc(x.label)}</b> — ${esc(x.reason)}</li>`).join("")}</ul>` : ""}
+        <button class="primary" id="again" type="button">Return to dispatch</button>
+      </div>`;
+    document.getElementById("again").onclick = () => {
+      S = { screen:"entry", started:null, elapsed:0, blocked:"", target:null,
+            checks:FIXTURE.map(x => ({ ...x, status:"pending", reason:"", edited:false, asking:false })) };
+      render();
+    };
+    return;
+  }
+
+  const allResolved = resolved() === S.checks.length;
+  app.innerHTML = `
+    <div class="sticky">
+      <span class="count">${resolved()} of ${S.checks.length} resolved</span>
+      <span class="timer ${S.elapsed > TARGET*60 ? "over" : ""}" id="clk">${clock(S.elapsed)}</span>
+      <span style="color:var(--muted);font-size:13px">target ≤ ${TARGET}:00 · baseline ${BENCHMARK} min</span>
+      <span style="flex:1"></span>
+      <button class="primary" id="sub" type="button" ${allResolved ? "" : "disabled"}>Submit compliance record</button>
+    </div>
+    ${S.checks.map(c => `
+      <div class="row ${c.status} ${S.target === c.id ? "target" : ""}" id="r${c.id}">
+        <div class="lbl">${esc(c.label)} <span class="req">· required</span></div>
+        <input type="text" value="${esc(c.value)}" data-id="${c.id}"
+               placeholder="No source record — enter manually" aria-label="${esc(c.label)}">
+        <div class="src ${c.src ? "" : "none"}">${
+          c.edited ? "Entered by you" : c.src ? "Pre-filled from " + esc(c.src) : "No source record — never guessed"}</div>
+        ${c.asking ? `<textarea data-reason="${c.id}" placeholder="Why can this check not be completed? (required)">${esc(c.reason)}</textarea>` : ""}
+        <div class="acts">
+          ${c.status === "confirmed"
+            ? `<button data-undo="${c.id}" type="button">Undo confirm</button>`
+            : `<button data-ok="${c.id}" type="button">Confirm</button>`}
+          ${c.asking
+            ? `<button data-save="${c.id}" type="button">Save reason</button>
+               <button data-cancel="${c.id}" type="button">Cancel</button>`
+            : c.status === "flagged"
+              ? `<button data-undo="${c.id}" type="button">Remove flag</button>`
+              : `<button data-flag="${c.id}" type="button">Cannot complete</button>`}
+        </div>
+        ${c.status === "confirmed" ? `<div class="state ok">Confirmed by you</div>` : ""}
+        ${c.status === "flagged" ? `<div class="state fl">Flagged — ${esc(c.reason)}</div>` : ""}
+      </div>`).join("")}
+    ${S.blocked ? `<div class="blocked">${esc(S.blocked)}</div>` : ""}`;
+
+  app.querySelectorAll("input[data-id]").forEach(i => {
+    i.oninput = ev => {
+      const c = S.checks.find(x => x.id == i.dataset.id);
+      c.value = ev.target.value; c.edited = true; c.src = "";
+      if (c.status === "confirmed") c.status = "pending";  // an edit withdraws the attestation
+      S.blocked = ""; const pos = ev.target.selectionStart;
+      render(); const n = document.querySelector(`input[data-id="${c.id}"]`);
+      if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+    };
+  });
+
+  const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.onclick = () => {
+    fn(S.checks.find(x => x.id == b.dataset.ok || x.id == b.dataset.flag ||
+                          x.id == b.dataset.undo || x.id == b.dataset.save || x.id == b.dataset.cancel));
+    S.blocked = ""; S.target = null; render();
+  });
+  on("[data-ok]",     c => { c.status = "confirmed"; c.asking = false; });
+  on("[data-flag]",   c => { c.asking = true; });
+  on("[data-cancel]", c => { c.asking = false; });
+  on("[data-undo]",   c => { c.status = "pending"; c.reason = ""; c.asking = false; });
+  app.querySelectorAll("[data-save]").forEach(b => b.onclick = () => {
+    const c = S.checks.find(x => x.id == b.dataset.save);
+    const txt = app.querySelector(`[data-reason="${c.id}"]`).value.trim();
+    if (!txt) { S.blocked = "A reason is required before a check can be flagged."; render(); return; }
+    c.reason = txt; c.status = "flagged"; c.asking = false; S.blocked = ""; render();
+  });
+
+  document.getElementById("sub").onclick = () => {
+    const first = S.checks.find(c => c.status === "pending");
+    if (first) {
+      S.blocked = `Cannot submit: “${first.label}” is not confirmed or flagged.`;
+      S.target = first.id; render();
+      document.getElementById("r" + first.id).scrollIntoView({ block:"center" });
+      return;
+    }
+    S.screen = "done"; render();
+  };
+}
+
+function tick() {
+  setInterval(() => {
+    if (S.screen !== "checklist" || !S.started) return;
+    S.elapsed = Math.floor((Date.now() - S.started) / 1000);
+    const el = document.getElementById("clk");
+    if (el) { el.textContent = clock(S.elapsed); el.classList.toggle("over", S.elapsed > TARGET*60); }
+  }, 1000);
+}
+
+const root = document.documentElement, tb = document.getElementById("t");
+tb.onclick = () => {
+  const dark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+  tb.textContent = dark ? "Dark mode" : "Light mode";
+};
+
+render();
+</script>
+</html>
