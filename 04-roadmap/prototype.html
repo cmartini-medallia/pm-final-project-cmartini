@@ -61,6 +61,9 @@
   ul { padding-left:20px; } li { margin-bottom:5px; }
   .note { color:var(--muted); font-size:13px; border-top:1px solid var(--line);
     margin-top:28px; padding-top:12px; }
+  button.later { border-style:dashed; }
+  .tag { font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--flag);
+    border:1px solid var(--flag); border-radius:4px; padding:0 4px; margin-left:4px; }
 </style>
 
 <div class="wrap">
@@ -73,6 +76,11 @@
     Prototype for <code>04-roadmap/roadmap-prd-prototype.md</code> → PRD snippets. Fixture data only:
     no APIs, no login, in-memory state. Pre-fill is retrieval, never inference — checks with no source
     record stay empty by design.
+    <br><br>
+    <b>Scope note.</b> The <b>Cannot complete</b> path is marked <span class="tag">v1.1</span> because it was
+    demoted from Must to Should in the scope audit: it adds a new compliance-record state and changes how
+    record completeness is calculated, which is the guardrail the pilot measures. It is shown here working so
+    the flow can be evaluated, but in v1 submit stays blocked until every required check is confirmed.
   </p>
 </div>
 
@@ -177,7 +185,7 @@ function render() {
                <button data-cancel="${c.id}" type="button">Cancel</button>`
             : c.status === "flagged"
               ? `<button data-undo="${c.id}" type="button">Remove flag</button>`
-              : `<button data-flag="${c.id}" type="button">Cannot complete</button>`}
+              : `<button data-flag="${c.id}" type="button" class="later">Cannot complete <span class="tag">v1.1</span></button>`}
         </div>
         ${c.status === "confirmed" ? `<div class="state ok">Confirmed by you</div>` : ""}
         ${c.status === "flagged" ? `<div class="state fl">Flagged — ${esc(c.reason)}</div>` : ""}
