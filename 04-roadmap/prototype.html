@@ -62,6 +62,8 @@
   .note { color:var(--muted); font-size:13px; border-top:1px solid var(--line);
     margin-top:28px; padding-top:12px; }
   button.later { border-style:dashed; }
+  .review { color:var(--flag); background:var(--flagbg); border:1px solid var(--flag);
+    border-radius:6px; padding:6px 9px; margin-top:7px; font-size:13px; }
   .tag { font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--flag);
     border:1px solid var(--flag); border-radius:4px; padding:0 4px; margin-left:4px; }
 </style>
@@ -93,7 +95,7 @@ const FIXTURE = [
   { id:3, label:"Load securement verification",       value:"",                       src:"" },
   { id:4, label:"Reefer temperature log",             value:"2.8°C at 09:41",         src:"stop record, 09:41" },
   { id:5, label:"Hazmat manifest",                    value:"N/A — no hazmat on route", src:"route record, 05:40" },
-  { id:6, label:"Proof-of-delivery completeness",     value:"18 of 19 stops",         src:"stop records, 17:04" },
+  { id:6, label:"Proof-of-delivery completeness",     value:"18 of 19 stops",         src:"stop records, 17:04", shortfall:"1 stop without proof of delivery" },
   { id:7, label:"Vehicle damage / incident report",   value:"",                       src:"" },
   { id:8, label:"End-of-shift odometer",              value:"142,886 km",             src:"vehicle record, 17:22" }
 ];
@@ -130,6 +132,7 @@ function render() {
   if (S.screen === "done") {
     const c = S.checks.filter(x => x.status === "confirmed").length;
     const f = S.checks.filter(x => x.status === "flagged");
+    const sf = S.checks.filter(x => x.shortfall && x.status === "confirmed");
     const e = S.checks.filter(x => x.edited).length;
     const m = mins(S.elapsed);
     app.innerHTML = `
@@ -147,8 +150,9 @@ function render() {
         <p class="state ${m <= TARGET ? "ok" : "fl"}">
           ${m <= TARGET ? `Under the ${TARGET}-minute target.` : `Over the ${TARGET}-minute target — logged for the diagnostic, nothing was rushed or auto-confirmed.`}
         </p>
-        ${f.length ? `<p><b>Exceptions reported to the manager view:</b></p><ul>${
-          f.map(x => `<li><b>${esc(x.label)}</b> — ${esc(x.reason)}</li>`).join("")}</ul>` : ""}
+        ${(f.length || sf.length) ? `<p><b>Exceptions reported to the manager view:</b></p><ul>${
+          sf.map(x => `<li><b>${esc(x.label)}</b> — confirmed accurate, but records a shortfall: ${esc(x.shortfall)}. Not counted as passed.</li>`).join("") +
+          f.map(x => `<li><b>${esc(x.label)}</b> — could not complete: ${esc(x.reason)}</li>`).join("")}</ul>` : ""}
         <button class="primary" id="again" type="button">Return to dispatch</button>
       </div>`;
     document.getElementById("again").onclick = () => {
@@ -159,14 +163,13 @@ function render() {
     return;
   }
 
-  const allResolved = resolved() === S.checks.length;
   app.innerHTML = `
     <div class="sticky">
       <span class="count">${resolved()} of ${S.checks.length} resolved</span>
       <span class="timer ${S.elapsed > TARGET*60 ? "over" : ""}" id="clk">${clock(S.elapsed)}</span>
       <span style="color:var(--muted);font-size:13px">target ≤ ${TARGET}:00 · baseline ${BENCHMARK} min</span>
       <span style="flex:1"></span>
-      <button class="primary" id="sub" type="button" ${allResolved ? "" : "disabled"}>Submit compliance record</button>
+      <button class="primary" id="sub" type="button">Submit compliance record</button>
     </div>
     ${S.checks.map(c => `
       <div class="row ${c.status} ${S.target === c.id ? "target" : ""}" id="r${c.id}">
@@ -175,11 +178,13 @@ function render() {
                placeholder="No source record — enter manually" aria-label="${esc(c.label)}">
         <div class="src ${c.src ? "" : "none"}">${
           c.edited ? "Entered by you" : c.src ? "Pre-filled from " + esc(c.src) : "No source record — never guessed"}</div>
+        ${c.shortfall ? `<div class="review">Needs review — ${esc(c.shortfall)}. Confirming attests the value is accurate, not that the check passed.</div>` : ""}
+        ${!c.value.trim() ? `<div class="src none">Confirm is unavailable until a value is entered.</div>` : ""}
         ${c.asking ? `<textarea data-reason="${c.id}" placeholder="Why can this check not be completed? (required)">${esc(c.reason)}</textarea>` : ""}
         <div class="acts">
           ${c.status === "confirmed"
             ? `<button data-undo="${c.id}" type="button">Undo confirm</button>`
-            : `<button data-ok="${c.id}" type="button">Confirm</button>`}
+            : `<button data-ok="${c.id}" type="button" ${c.value.trim() ? "" : "disabled"}>Confirm</button>`}
           ${c.asking
             ? `<button data-save="${c.id}" type="button">Save reason</button>
                <button data-cancel="${c.id}" type="button">Cancel</button>`
@@ -196,7 +201,8 @@ function render() {
     i.oninput = ev => {
       const c = S.checks.find(x => x.id == i.dataset.id);
       c.value = ev.target.value; c.edited = true; c.src = "";
-      if (c.status === "confirmed") c.status = "pending";  // an edit withdraws the attestation
+      // An edit withdraws the attestation — and clears a flag, same rule.
+      if (c.status !== "pending") { c.status = "pending"; c.reason = ""; }
       S.blocked = ""; const pos = ev.target.selectionStart;
       render(); const n = document.querySelector(`input[data-id="${c.id}"]`);
       if (n) { n.focus(); n.setSelectionRange(pos, pos); }

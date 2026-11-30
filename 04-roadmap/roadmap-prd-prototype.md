@@ -132,7 +132,7 @@ The One-Click Compliance Checklist puts every required check for the shift on on
 **User stories.**
 
 1. *As a coordinator mid-shift, I want the checks pre-filled from what RouteLogic already recorded, so that I confirm facts instead of retyping them.*
-   **Acceptance:** every check whose data exists in the route, driver or stop record renders pre-filled on load; each pre-filled value shows its source; no pre-filled check is counted as complete until confirmed.
+   **Acceptance:** every check whose data exists in the route, driver or stop record renders pre-filled on load; each pre-filled value shows its source; no pre-filled check is counted as complete until confirmed; confirming attests that the value is accurate, not that the check passed.
 2. *As a coordinator interrupted by a disruption, I want my partial progress kept, so that an interruption costs me seconds rather than the whole step.*
    **Acceptance:** confirmed checks and edits survive leaving and returning to the screen **within the same session**; returning restores scroll position to the first unconfirmed check. Cross-device and cross-login resume is out of v1 scope.
 3. *As a coordinator who spots a wrong pre-filled value, I want to correct it in place and have my confirmation withdrawn, so that I never attest to something inaccurate just because the system suggested it.*
@@ -143,18 +143,19 @@ The One-Click Compliance Checklist puts every required check for the shift on on
 | # | Screen | UI elements |
 |---|---|---|
 | 1 | **Entry point** — shift compliance summary | Shift header (route ID, driver, date, shift); count of required checks and how many are pre-fillable; elapsed-vs-benchmark indicator (target ≤7 min); primary button "Start compliance checks"; resume state if a session is already open |
-| 2 | **Feature core** — the single-screen checklist | One row per required check: label, pre-filled value, source note, **Confirm** control, inline **Edit** control; sticky progress counter (*n* of *m* confirmed); running timer; sticky **Submit** button, disabled while any required check is unconfirmed, with a named reason for the block. *(A **Cannot complete** control is specified as a Should, not v1 — see Edge cases.)* |
-| 3 | **Success / confirmation** | Confirmation that the shift's compliance record is filed; time-on-task against the 7-minute target and the 14.6-minute baseline; counts of confirmed and edited checks; **Return to dispatch** |
+| 2 | **Feature core** — the single-screen checklist | One row per required check: label, pre-filled value, source note, **Confirm** control, inline **Edit** control; sticky progress counter (*n* of *m* confirmed); running timer; sticky **Submit** button, **always enabled** — tapping it with unconfirmed checks blocks, scrolls to the first one and names it; **needs-review** marker on rows whose value records a shortfall. *(A **Cannot complete** control is specified as a Should, not v1 — see Edge cases.)* |
+| 3 | **Success / confirmation** | Confirmation that the shift's compliance record is filed; time-on-task against the 7-minute target and the 14.6-minute baseline; counts of confirmed and edited checks; **exceptions list** — rows confirmed as accurate but recording a shortfall, for the manager's view; **Return to dispatch** |
 
 **Functional requirements (from MUST HAVE).**
 
 1. All required checks for the shift render on one screen; no required check sits behind navigation, a tab, or a modal.
 2. Any check with a corresponding value in the route, driver or stop record loads pre-filled; the screen reports how many of *m* checks were pre-filled.
 3. Every pre-filled value is editable in place, in the same row, without opening another view.
-4. No check reaches "complete" without an explicit per-check confirm action. Loading, viewing, or scrolling past a check never completes it.
-5. Submit is refused while any required check is unconfirmed, and names the first unconfirmed check.
+4. No check reaches "complete" without an explicit per-check confirm action, **and Confirm is unavailable while the field is empty**. Loading, viewing, or scrolling past a check never completes it. In v1, an empty required check is resolved only by entering a value; once the v1.1 exception path ships, flagging with a reason becomes the second route.
+5. **Submit is never disabled.** Tapping it while any required check is unconfirmed blocks submission, scrolls to the first unconfirmed check, and names it. A disabled control cannot deliver that message, so disabling it would silently remove the explanation the coordinator needs.
 6. Confirmations and edits persist across leaving and re-entering the screen **within the same session**. Cross-device and cross-login resume is explicitly out of v1.
 7. Time-on-task is measured from entry-point start to successful submit and reported on screen 3.
+8. **Confirm attests that the displayed value is accurate — not that the check passed.** A row whose source value records a shortfall is marked for review, and is reported on screen 3 as an exception rather than counted among the checks that passed.
 
 **Smart behaviors.**
 
@@ -162,8 +163,11 @@ The One-Click Compliance Checklist puts every required check for the shift on on
 |---|---|
 | Source record holds a value for a check | Pre-fill the field, show its origin ("from stop record, 14:02"), leave it unconfirmed |
 | Source record is missing or ambiguous | Render the check empty and unconfirmed — never guess a value |
+| Coordinator taps Confirm on an empty field | Confirm is unavailable; the row cannot complete until a value is entered (v1.1: or flagged with a reason) |
+| Source value records a shortfall (e.g. "18 of 19 stops") | Pre-fill it and mark the row **needs review**. Confirming attests the value is accurate, not that the check passed; report it on screen 3 as an exception |
 | Coordinator edits a pre-filled value | Drop the "pre-filled" marker, mark the row as coordinator-entered, require confirm |
-| Coordinator taps Submit with unconfirmed checks | Block, scroll to the first unconfirmed check, name it in the message |
+| Coordinator edits a flagged check *(v1.1)* | Clear the flag and return the row to unconfirmed — the same rule as editing a confirmed check |
+| Coordinator taps Submit with unconfirmed checks | Block, scroll to the first unconfirmed check, name it in the message. Submit is never disabled |
 | Coordinator leaves mid-step and returns in the same session | Restore all state; land on the first unconfirmed check |
 | Elapsed time passes 7 minutes | Keep working; mark the session over target for the diagnostic — never rush, truncate, or auto-confirm |
 | Every required check is confirmed | Enable Submit; state how many were confirmed and edited before filing |
@@ -178,6 +182,8 @@ The One-Click Compliance Checklist puts every required check for the shift on on
 
 - Source record missing for every check → the screen degrades to a plain manual checklist rather than failing; the coordinator still finishes, just without the time saving.
 - Coordinator edits a value, then reverts it to the original → treated as coordinator-entered, not pre-filled; it still requires confirm.
+- **A pre-filled value is accurate but records a compliance shortfall** (e.g. proof-of-delivery at "18 of 19 stops") → the row is marked needs-review and reported on screen 3 as an exception. Confirming it attests the number is right; it does not assert the check passed. Without this split, an accurate record of a failure files as a clean compliance record.
+- **Confirm on an empty field** → unavailable. Without this, a check with no source record could be confirmed blank and counted as a completed compliance record — speed bought by hollowing out the guardrail.
 - **Coordinator faces a check they genuinely cannot complete** → in v1 the submit stays blocked and the coordinator resolves it the way they do today, outside the product. This is the deliberate gap: a "cannot complete with a reason" exception path was **demoted from Must to Should** in the scope audit, because it introduces a new compliance-record state and changes how record completeness is calculated — the very guardrail being measured. Adding a state to the metric in the same six weeks you are measuring it is the risk being avoided; coordinators have no exception path today, so v1 does not regress the 48% baseline, it simply leaves this case unfixed. First candidate for v1.1.
 - Returning after the session has ended → state is not restored across sessions or devices; the coordinator starts clean rather than attesting to stale shift data.
 - **Safety / hallucination guard:** pre-fill is retrieval, never inference. A value appears only when it exists verbatim in a source record. The system never derives, estimates, or infers a compliance value, and never pre-confirms. If a source is absent or ambiguous, the field stays empty — an empty field costs seconds, a fabricated compliance record is a regulatory event.
