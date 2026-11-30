@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteLogic Velocity — Now / Next / Later Roadmap</title>
+<style>
+  :root[data-theme="light"] {
+    --paper:#ffffff; --panel:#f6f7f9; --ink:#15171c; --muted:#4a505c;
+    --line:#c9ced8; --tint:rgba(21,23,28,.05);
+    --now:#9a3412; --next:#1e4620; --later:#1e3a5f; --cut:#5b5b5b;
+  }
+  :root[data-theme="dark"] {
+    --paper:#14161b; --panel:#1d2026; --ink:#eef0f4; --muted:#aeb5c0;
+    --line:#39404c; --tint:rgba(238,240,244,.07);
+    --now:#f9a826; --next:#7fd99a; --later:#8fbdf0; --cut:#b9bfc9;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; padding:32px 20px 64px; background:var(--paper); color:var(--ink);
+    font:15px/1.55 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .wrap { max-width:1120px; margin:0 auto; }
+  header { display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:8px; }
+  h1 { font-size:26px; line-height:1.2; margin:0; letter-spacing:-.01em; flex:1 1 320px; }
+  button.theme {
+    background:var(--panel); color:var(--ink); border:1px solid var(--line);
+    border-radius:8px; padding:8px 14px; font:inherit; font-size:14px; cursor:pointer;
+  }
+  button.theme:hover { background:var(--tint); }
+  button.theme:focus-visible, .card:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+  .anchors { color:var(--muted); font-size:14px; margin:0 0 6px; }
+  .anchors b { color:var(--ink); font-weight:600; }
+  .mix {
+    border:1px solid var(--line); border-left:5px solid var(--now); background:var(--panel);
+    border-radius:8px; padding:12px 16px; margin:20px 0 28px; font-size:14px;
+  }
+  .mix b { font-size:15px; }
+  h2 {
+    font-size:13px; text-transform:uppercase; letter-spacing:.09em;
+    margin:30px 0 4px; padding-bottom:7px; border-bottom:2px solid var(--line);
+  }
+  h2 .note { text-transform:none; letter-spacing:0; color:var(--muted); font-weight:400; font-size:13px; }
+  .lane { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:12px; margin-top:14px; }
+  .card {
+    background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--accent,var(--line));
+    border-radius:9px; padding:13px 15px; cursor:pointer; text-align:left; width:100%;
+    color:inherit; font:inherit; display:block;
+  }
+  .card:hover { background:var(--tint); }
+  .card h3 { margin:0 0 8px; font-size:15px; line-height:1.35; padding-right:20px; }
+  .card h3 .id { color:var(--muted); font-weight:600; margin-right:6px; }
+  .meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .chip {
+    border:1px solid var(--line); border-radius:999px; padding:2px 9px;
+    font-size:12px; font-weight:600; background:var(--tint); color:var(--ink);
+  }
+  .chip.q { font-weight:500; }
+  .body { display:none; margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); font-size:14px; }
+  .card[aria-expanded="true"] .body { display:block; }
+  .card[aria-expanded="true"] .caret { transform:rotate(90deg); }
+  .caret { float:right; color:var(--muted); margin-top:-24px; transition:transform .12s; }
+  .body p { margin:0 0 9px; }
+  .body p:last-child { margin-bottom:0; }
+  .body .lbl { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.05em; display:block; }
+  table { border-collapse:collapse; width:100%; margin-top:14px; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top; }
+  th { background:var(--panel); font-size:13px; }
+  td.idc { white-space:nowrap; font-weight:600; width:1%; }
+  footer { margin-top:40px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:14px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>RouteLogic Velocity — Now / Next / Later</h1>
+    <button class="theme" id="t" type="button">Dark mode</button>
+  </header>
+  <p class="anchors">
+    <b>Persona:</b> live-ops coordinator (dispatcher), day or night shift, mid-size 3PL or enterprise account.<br>
+    <b>Primary metric:</b> compliance step completed in-product 48% → 60% · diagnostic, median logging time 14.6 → ≤7 min.<br>
+    <b>Guardrail:</b> compliance record completeness must not fall · secondary, Manager Reporting CSAT 4.5.<br>
+    <b>Capacity:</b> 2 engineers + 1 designer · 6-week pilot, 3+ accounts, 30+ coordinators.
+  </p>
+
+  <div class="mix">
+    <b>Now lane mix (70 / 20 / 10): 100% Core · 0% Adjacent · 0% Explore.</b><br>
+    Deliberate. Both Now slots attack one broken step in the existing core product. A 2-engineer, 6-week
+    pilot has no room for a bet that does not move 48% → 60%, and the only Explore item in the backlog
+    (B7) scores Value 2 — below the Value 4–5 bar the lane rule sets for an Explore slot.
+  </div>
+
+  <div id="out"></div>
+
+  <footer>
+    Generated from the same scoring data as <code>04-roadmap/roadmap-prd-prototype.md</code> · click any card to expand.
+  </footer>
+</div>
+
+<script>
+const ITEMS = [
+  { id:"B1a", lane:"Now", name:"One-Click Compliance Checklist (v1, top check types)", v:5, e:3,
+    q:"Major Project", b:"70 Core",
+    why:"The only item that attacks the 14.6-minute step directly. v1 is the smallest slice that can move 48% → 60% inside a 6-week pilot.",
+    metric:"Primary: compliance step completion 48% → 60%. Diagnostic: median logging time 14.6 → ≤7 min. Guardrail: record completeness must not fall.",
+    ships:"A single-screen checklist for the top recurring check types, pre-filled from route, driver and shift data RouteLogic already holds. Every pre-filled value stays editable and each required check needs an explicit confirm — the pre-fill proposes, the coordinator attests.",
+    done:"Design + baseline instrumentation weeks 1–2, build weeks 2–5, pilot measurement weeks 5–6. Done when median logging time is ≤7 min for pilot coordinators AND record completeness is flat or up across 3 pilot accounts." },
+  { id:"B5", lane:"Now", name:"Step Progress Indicator", v:4, e:1,
+    q:"Quick Win", b:"70 Core",
+    why:"A third of coordinators disappear between assignment (71%) and compliance (48%). Showing the step that remains is the cheapest possible intervention on that exact drop.",
+    metric:"Primary: compliance step completion 48% → 60%. Also makes the 48% baseline directly measurable rather than inferred.",
+    ships:"A persistent progress bar across dispatch → assignment → compliance → daily report, showing the current step, what remains, and a resume affordance for a shift picked up mid-flow.",
+    done:"Live for all pilot coordinators by end of week 2, with the assignment → compliance transition instrumented." },
+
+  { id:"B1", lane:"Next", name:"One-Click Compliance Checklist (full rollout)", v:5, e:4,
+    q:"Major Project", b:"70 Core",
+    why:"Too wide for a 2-engineer cycle, and v1 has to prove the time drop before the surface area grows.",
+    metric:"Primary: compliance step completion, sustained beyond the pilot accounts.",
+    scope:"All remaining check types, per-account configurable required fields, and bulk logging for multi-stop shifts." },
+  { id:"B6", lane:"Next", name:"Driver Alert Notifications", v:4, e:2,
+    q:"Quick Win", b:"70 Core",
+    why:"Closes the BUG-2044 no-notification gap and carries compliance flags, but the 48% → 60% move does not depend on it.",
+    metric:"Supports the guardrail (flagged checks get seen) and the separate engineering-quality track on sync.",
+    scope:"Push on route change and on compliance flag." },
+
+  { id:"B2", lane:"Later", name:"Smart Daily Report Auto-Fill", v:4, e:4,
+    q:"Major Project", b:"70 Core",
+    why:"The 82% drop is real, but Daily Report completion is a lagging metric, and AI auto-fill puts the completeness guardrail at risk before B1 has proven anything.",
+    metric:"Lagging: Daily Report completion (18%). Guardrail risk: record completeness.",
+    outcome:"Coordinators finish the daily report inside RouteLogic instead of reconstructing it off-platform.",
+    from:"The M3 workflow snapshot — 82% of coordinators are lost at file-daily-report." },
+  { id:"B4", lane:"Later", name:"Mobile-First Coordinator Dashboard", v:4, e:5,
+    q:"Major Project", b:"20 Adjacent",
+    why:"Fixes the buried-core-actions problem, but a new channel is a multi-cycle bet, not a 6-week pilot.",
+    metric:"Indirect: time-to-core-action, and the feature-bloat half of the M2 findings.",
+    outcome:"A coordinator reaches dispatch, compliance and handoff in two taps on a phone.",
+    from:"UXR-11 and BUG-2079 — Start Route used ~30× a day and buried under unused features." },
+  { id:"B9", lane:"Later", name:"Compliance Audit Trail Export", v:3, e:2,
+    q:"Fill-In", b:"70 Core",
+    why:"A Fill-In: supports the regulatory value, but nothing in it changes whether a coordinator finishes the step.",
+    metric:"Secondary guardrail: Manager Reporting CSAT 4.5, and the 3.9 regulatory-value rating.",
+    outcome:"A manager pulls an audit-ready compliance trail without raising a support ticket.",
+    from:"Enterprise and regulatory stakeholders, who rate that value 3.9." }
+];
+
+const CUT = [
+  ["B3","Shift Handoff Wizard","Saves 6.8 min/day, but on handoff rather than the compliance step. Strong candidate next quarter once B1 has landed; it cannot move 48% → 60% now."],
+  ["B7","Contextual AI ETA Display","11% adoption, no mechanism linking it to compliance completion, and ETA accuracy introduces guardrail risk for no gain on the primary metric."],
+  ["B8","Fleet Analytics Manager View","Manager Reporting CSAT is 4.5 and is the guardrail we are protecting, not a problem to solve. Building for the buyer while the daily user abandons the product is the exact pattern that caused the NPS collapse."],
+  ["B10","In-App Coordinator Training","UXR-08 and BUG-2090 are real, but teaching coordinators to tolerate a 14.6-minute flow is symptom management. If B1 works, most of this training has nothing left to teach."]
+];
+
+const LANES = [
+  ["Now",  "smallest lane — sized to this cycle's capacity"],
+  ["Next", "the following one to two cycles"],
+  ["Later","the biggest lane — explore bets, Fill-Ins and the rest of the backlog"]
+];
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const row = (l, t) => t ? `<p><span class="lbl">${l}</span>${esc(t)}</p>` : "";
+
+document.getElementById("out").innerHTML = LANES.map(([lane, note]) => {
+  const cards = ITEMS.filter(i => i.lane === lane).map(i => `
+    <button class="card" style="--accent:var(--${lane.toLowerCase()})" aria-expanded="false">
+      <h3><span class="id">${esc(i.id)}</span>${esc(i.name)}<span class="caret">›</span></h3>
+      <div class="meta">
+        <span class="chip">Value ${i.v}</span>
+        <span class="chip">Effort ${i.e}</span>
+        <span class="chip q">${esc(i.q)}</span>
+        <span class="chip">${esc(i.b)}</span>
+      </div>
+      <div class="body">
+        ${row("Rationale", i.why)}
+        ${row("Metric link", i.metric)}
+        ${row("What ships", i.ships)}
+        ${row("Done when", i.done)}
+        ${row("Scope", i.scope)}
+        ${row("Outcome", i.outcome)}
+        ${row("Requested by", i.from)}
+      </div>
+    </button>`).join("");
+  return `<h2>${lane} <span class="note">— ${esc(note)}</span></h2><div class="lane">${cards}</div>`;
+}).join("") + `
+  <h2>Cut List <span class="note">— saying no this quarter, with reasons</span></h2>
+  <table>
+    <tr><th>ID</th><th>Feature</th><th>Reason</th></tr>
+    ${CUT.map(([id,f,r]) => `<tr><td class="idc">${esc(id)}</td><td>${esc(f)}</td><td>${esc(r)}</td></tr>`).join("")}
+  </table>`;
+
+document.getElementById("out").addEventListener("click", e => {
+  const c = e.target.closest(".card");
+  if (c) c.setAttribute("aria-expanded", c.getAttribute("aria-expanded") !== "true");
+});
+
+const root = document.documentElement, btn = document.getElementById("t");
+btn.addEventListener("click", () => {
+  const dark = root.getAttribute("data-theme") === "dark";
+  root.setAttribute("data-theme", dark ? "light" : "dark");
+  btn.textContent = dark ? "Dark mode" : "Light mode";
+});
+</script>
+</html>
