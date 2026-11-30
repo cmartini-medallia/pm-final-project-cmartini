@@ -115,34 +115,59 @@ const ITEMS = [
     why:"Too wide for a 2-engineer cycle, and v1 has to prove the time drop before the surface area grows.",
     metric:"Primary: compliance step completion, sustained beyond the pilot accounts.",
     scope:"All remaining check types, per-account configurable required fields, and bulk logging for multi-stop shifts." },
+  { id:"B2", lane:"Next", name:"Smart Daily Report Auto-Fill", v:4, e:4,
+    q:"Major Project", b:"70 Core",
+    why:"The 82% drop at file-daily-report is the next largest leak after compliance; scoped now so it can start the moment B1a proves the pre-fill pattern is safe for the guardrail.",
+    metric:"Lagging: Daily Report completion (18%). Guardrail risk: record completeness.",
+    scope:"AI pre-populates the daily report from the shift's already-logged events; the coordinator reviews and submits in one action, with the same attest-don't-assume rule as B1a." },
   { id:"B6", lane:"Next", name:"Driver Alert Notifications", v:4, e:2,
     q:"Quick Win", b:"70 Core",
     why:"Closes the BUG-2044 no-notification gap and carries compliance flags, but the 48% → 60% move does not depend on it.",
     metric:"Supports the guardrail (flagged checks get seen) and the separate engineering-quality track on sync.",
     scope:"Push on route change and on compliance flag." },
 
-  { id:"B2", lane:"Later", name:"Smart Daily Report Auto-Fill", v:4, e:4,
-    q:"Major Project", b:"70 Core",
-    why:"The 82% drop is real, but Daily Report completion is a lagging metric, and AI auto-fill puts the completeness guardrail at risk before B1 has proven anything.",
-    metric:"Lagging: Daily Report completion (18%). Guardrail risk: record completeness.",
-    outcome:"Coordinators finish the daily report inside RouteLogic instead of reconstructing it off-platform.",
-    from:"The M3 workflow snapshot — 82% of coordinators are lost at file-daily-report." },
-  { id:"B4", lane:"Later", name:"Mobile-First Coordinator Dashboard", v:4, e:5,
-    q:"Major Project", b:"20 Adjacent",
-    why:"Fixes the buried-core-actions problem, but a new channel is a multi-cycle bet, not a 6-week pilot.",
+  { id:"B3", lane:"Later", name:"Shift Handoff Wizard", v:3, e:2,
+    q:"Fill-In", b:"70 Core",
+    why:"6.8 min/day is a genuine saving, but on handoff rather than the compliance step — cheap enough to be a Fill-In, not urgent enough to compete with the primary metric.",
+    metric:"Indirect: daily time lost to workarounds (31 min). No direct line to 48% → 60%.",
+    outcome:"A coordinator hands a shift over in one guided pass instead of the next shift reconstructing it.",
+    from:"The M3 workflow snapshot — handoff carries a 6.8 min/day saving." },
+  { id:"B4", lane:"Later", name:"Mobile-First Coordinator Dashboard", v:2, e:5,
+    q:"Time Sinker", b:"20 Adjacent",
+    why:"A full new channel for a persona whose confirmed pain is one step inside an existing flow: multi-cycle cost, unproven payoff against 48% → 60%.",
     metric:"Indirect: time-to-core-action, and the feature-bloat half of the M2 findings.",
-    outcome:"A coordinator reaches dispatch, compliance and handoff in two taps on a phone.",
-    from:"UXR-11 and BUG-2079 — Start Route used ~30× a day and buried under unused features." },
+    outcome:"A coordinator reaches dispatch, compliance and handoff in two taps on a phone. Unproven: no evidence yet that coordinators work from phones.",
+    from:"UXR-04. BUG-2079 and UXR-11 are driver evidence, not coordinator evidence." },
   { id:"B9", lane:"Later", name:"Compliance Audit Trail Export", v:3, e:2,
     q:"Fill-In", b:"70 Core",
     why:"A Fill-In: supports the regulatory value, but nothing in it changes whether a coordinator finishes the step.",
     metric:"Secondary guardrail: Manager Reporting CSAT 4.5, and the 3.9 regulatory-value rating.",
     outcome:"A manager pulls an audit-ready compliance trail without raising a support ticket.",
-    from:"Enterprise and regulatory stakeholders, who rate that value 3.9." }
+    from:"Enterprise and regulatory stakeholders, who rate that value 3.9." },
+
+  { id:"—", lane:"Later", name:"Route assignment speed (follow-on bet)", parked:true,
+    why:"Parked request, not a scored backlog row.",
+    metric:"Assignment-step completion and time-to-assign.",
+    outcome:"Assignment time drops toward benchmark and fewer coordinators are lost at that step.",
+    from:"M3 workflow snapshot — 2× benchmark, 94% → 71%, and the pilot's +34%." },
+  { id:"—", lane:"Later", name:"Saved local route overrides", parked:true,
+    why:"Parked request, not a scored backlog row.",
+    metric:"Driver time lost to repeated manual corrections.",
+    outcome:"Drivers stop re-correcting the same closures and access constraints every day.",
+    from:"BUG-2068, UXR-05." },
+  { id:"—", lane:"Later", name:"Proof-of-delivery upload confirmation", parked:true,
+    why:"Parked request, not a scored backlog row.",
+    metric:"POD retake rate; silent-failure rate (~35%).",
+    outcome:"A driver knows a POD photo landed without retaking it.",
+    from:"BUG-2061, UXR-07." },
+  { id:"—", lane:"Later", name:"Shift scheduling (open question)", parked:true,
+    why:"Parked open question, not a scored backlog row. No M2 evidence either way.",
+    metric:"None yet — this is a discovery item.",
+    outcome:"Learn where coordinators actually schedule.",
+    from:"M3 adoption at 42%, with no M2 evidence." }
 ];
 
 const CUT = [
-  ["B3","Shift Handoff Wizard","Saves 6.8 min/day, but on handoff rather than the compliance step. Strong candidate next quarter once B1 has landed; it cannot move 48% → 60% now."],
   ["B7","Contextual AI ETA Display","11% adoption, no mechanism linking it to compliance completion, and ETA accuracy introduces guardrail risk for no gain on the primary metric."],
   ["B8","Fleet Analytics Manager View","Manager Reporting CSAT is 4.5 and is the guardrail we are protecting, not a problem to solve. Building for the buyer while the daily user abandons the product is the exact pattern that caused the NPS collapse."],
   ["B10","In-App Coordinator Training","UXR-08 and BUG-2090 are real, but teaching coordinators to tolerate a 14.6-minute flow is symptom management. If B1 works, most of this training has nothing left to teach."]
@@ -162,10 +187,10 @@ document.getElementById("out").innerHTML = LANES.map(([lane, note]) => {
     <button class="card" style="--accent:var(--${lane.toLowerCase()})" aria-expanded="false">
       <h3><span class="id">${esc(i.id)}</span>${esc(i.name)}<span class="caret">›</span></h3>
       <div class="meta">
-        <span class="chip">Value ${i.v}</span>
-        <span class="chip">Effort ${i.e}</span>
-        <span class="chip q">${esc(i.q)}</span>
-        <span class="chip">${esc(i.b)}</span>
+        ${i.parked
+          ? `<span class="chip">Parked — not scored</span>`
+          : `<span class="chip">Value ${i.v}</span><span class="chip">Effort ${i.e}</span>
+             <span class="chip q">${esc(i.q)}</span><span class="chip">${esc(i.b)}</span>`}
       </div>
       <div class="body">
         ${row("Rationale", i.why)}
